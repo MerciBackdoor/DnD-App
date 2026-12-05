@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кузница предметов</title>
+  <link rel="stylesheet" href="item_forge.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="side">
+      <input id="search" type="search" placeholder="Поиск…">
+      <select id="filter"></select>
+      <div class="side-btns">
+        <button type="button" id="import-btn">Импорт</button>
+        <button type="button" id="export-btn">Экспорт</button>
+        <input type="file" id="import-file" accept=".json" multiple hidden>
+      </div>
+      <ul id="list"></ul>
+      <div id="count"></div>
+    </aside>
+    <main>
+      <form id="form" autocomplete="off">
+        <div class="bar">
+          <h1 id="form-title">Новый предмет</h1>
+          <button type="button" id="clear-btn" class="ghost">Очистить</button>
+        </div>
+        <label class="full">Название<input name="name" required></label>
+        <div class="row" id="selects"></div>
+        <label class="full">Внешний вид<textarea name="appearance" rows="2"></textarea></label>
+        <label class="full">Эффект<textarea name="effect" rows="4"></textarea></label>
+        <label class="full" id="curse-label" hidden>Описание проклятия<textarea name="curseDescription" rows="2"></textarea></label>
+        <label class="full">Автор<input name="author"></label>
+        <div class="actions"><button type="submit" id="submit-btn" class="primary">Создать предмет</button></div>
+      </form>
+      <div id="preview"></div>
+    </main>
+  </div>
+  <script src="item_forge.js"></script>
+</body>
+</html>

@@ -151,6 +151,34 @@ function buildTrapRefHtml(traps) {
 </body></html>`;
 }
 
+const ITEM_COLORS = { 'Обычный': '#9e9e9d', 'Необычный': '#2ecc71', 'Редкий': '#4a90e2', 'Очень редкий': '#b44cff', 'Легендарный': '#ff9500', 'Артефакт': '#e74c3c', 'Редкость варьируется': '#5bc0be' };
+const ITEM_COSTS = { 'Обычный': '50–100 зм', 'Необычный': '101–500 зм', 'Редкий': '501–5 000 зм', 'Очень редкий': '5 001–50 000 зм', 'Легендарный': '50 001–250 000 зм', 'Артефакт': 'не продаётся' };
+
+function buildItemCardHtml(i) {
+  const rc = ITEM_COLORS[i.rarity] || '#777777';
+  const fmt = t => escHtml(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+  const row = (l, v, cls = '') => v ? `<div class="row ${cls}"><b>${l}:</b>${v}</div>` : '';
+  const cursed = i.curse === 'Да';
+  return `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">${FONTS_LINK}<style>${TRAP_DOC_CSS}
+  h1 { color:${rc}; border-bottom-color:${rc}; }
+  .sub { font-style:italic; color:var(--dim); margin:-4px 0 10px; }
+  .row { margin-bottom:8px; line-height:1.4; white-space:pre-wrap; }
+  .row b { font-family:'Cinzel',serif; font-size:.75rem; color:var(--dim); margin-right:6px; font-weight:600; }
+  .curse { color:var(--accent); }
+  .author { margin-top:12px; padding-top:8px; border-top:1px solid var(--border); font-style:italic; font-size:.9rem; color:var(--dim); }
+</style></head><body>
+  <h1>${escHtml(i.name)}</h1>
+  <div class="sub">${escHtml(i.type)}, ${escHtml(String(i.rarity).toLowerCase())}${i.custom === 'Требуется' ? ' (требуется настройка)' : ''}</div>
+  ${row('Стоимость', escHtml(i.cost || ITEM_COSTS[i.rarity] || 'не указана'))}
+  ${row('Расходуемый', escHtml(i.consumable))}
+  ${row('Заряды', escHtml(i.charges))}
+  ${row('Внешний вид', fmt(i.appearance))}
+  ${row('Эффект', fmt(i.effect))}
+  ${cursed ? row('Проклятие', fmt(i.curseDescription), 'curse') : ''}
+  ${i.author ? `<div class="author">Автор: ${escHtml(i.author)}</div>` : ''}
+</body></html>`;
+}
+
 // ---------- Сборщики документных окон (id → описание окна) ----------
 const DOC_BUILDERS = {
   card: (character) => ({
@@ -184,6 +212,17 @@ const DOC_BUILDERS = {
     persist: true,
     data: t,
     srcdoc: buildTrapCardHtml(t)
+  }),
+
+  item: (i) => ({
+    id: 'item:' + i.id,
+    docType: 'item',
+    title: 'Предмет: ' + i.name,
+    icon: '⚒️',
+    height: 400,
+    persist: true,
+    data: i,
+    srcdoc: buildItemCardHtml(i)
   }),
 
   trapRef: (traps) => ({
@@ -225,6 +264,11 @@ const APP_HANDLERS = {
   'dnd-desktop-create-trap-card': (msg) => {
     if (!msg.trap) return;
     Desktop.openDoc(DOC_BUILDERS.trap({ ...msg.trap, id: Date.now() }));
+  },
+
+  'dnd-desktop-create-item-card': (msg) => {
+    if (!msg.item) return;
+    Desktop.openDoc(DOC_BUILDERS.item(msg.item));
   },
 
   // «Конструктор ловушек» → кнопка 📖

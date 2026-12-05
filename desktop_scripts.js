@@ -26,6 +26,7 @@ const APPS = [
   { id: 'maxhp',    title: 'Максимум здоровья', desc: 'Класс, ТЕЛ, Крепкий, среднее или кости', icon: '❤️', color: '#c0392b', src: 'max_hp/Max_HP.html',                 height: 600 },
   { id: 'wildmagic', title: 'Дикая дикая магия', desc: '1000 эффектов дикой магии и проклятий', icon: '🌀', color: '#b44cff', src: 'wild_magic/Wild_Magic.html',     height: 700 },
   { id: 'armory',   title: 'Оружейная',         desc: 'Всё оружие и доспехи со свойствами', icon: '🗡️', color: '#8a93a6', src: 'armory/Armory.html',                 height: 700 },
+  { id: 'forge',    title: 'Кузница предметов', desc: 'Свои магические предметы и карточки', icon: '⚒️', color: '#b5651d', src: 'item_forge/Item_Forge.html',         height: 700 },
   { id: 'sounds',   title: 'Звуки',             desc: 'Дождь, двери, монстры, магия и таверна', icon: '🔊', color: '#3fa7a0', src: 'soundboard/Soundboard.html',         height: 700 }
 ];
 

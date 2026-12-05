@@ -55,6 +55,9 @@ const clink=(m,t,f=rnd(2500,3500),p=.15,d=.3)=>{[[1,1],[2.32,.6],[3.9,.35]].forE
 const pluck=(out,t,f,p=.3,d=1.2,pan=0)=>{const g=G(0),lp=F('lowpass',f*10);lp.frequency.setValueAtTime(f*10,t);lp.frequency.exponentialRampToValueAtTime(f*1.5,t+d*.6);adsr(g,t,.002,p,d);[['sawtooth',f],['triangle',f*1.002]].forEach(([ty,ff])=>{const o=ctx.createOscillator();o.type=ty;o.frequency.value=ff;chain(o,G(.5),lp);o.start(t);o.stop(t+d+.05)});chain(lp,g,P(pan),out);return g};
 const vox=(out,t,T,f0,f1,v,o={})=>{const p=P(rnd(-.8,.8));p.connect(out);voice(p,t,{T,f:[[0,f0],[T,f1]],env:[[0,0],[.05,v],[T*.7,v*.8],[T,0]],forms:o.forms,br:.15,...o})};
 
+const clang=(m,t,b=rnd(650,1000),p=.16,d=1.6)=>{[[1,1],[2.76,.7],[5.4,.5],[8.93,.35]].forEach(([r,a],i)=>[1,1.004].forEach(dt=>tone(m,'sine',b*r*dt,t,.001,d/(1+i*.7),p*a)));burst(m,t,.015,p*5,'highpass',4000)};
+const brass=(m,t,f,d,p=.35)=>{const lp=F('lowpass',f*2),g=G(0);lp.frequency.setValueAtTime(f*2,t);lp.frequency.linearRampToValueAtTime(f*6,t+.06);lp.frequency.linearRampToValueAtTime(f*3,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+.04);g.gain.setValueAtTime(p*.8,t+d-.05);g.gain.linearRampToValueAtTime(.0001,t+d+.08);[f,f*1.004].forEach(ff=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=ff;chain(o,G(.5),lp);o.start(t);o.stop(t+d+.15)});chain(lp,g,m)};
+
 const sounds=[
 {cat:'Погода',id:'rain',n:'Дождь',i:'🌧️',loop:1,play(o){
 const a=N('pink'),b=N('white'),bg=G(.35);
@@ -590,7 +593,302 @@ voice(m,now(),{T:1.1,f:[[0,500],[.15,950],[.4,820],[.7,650],[1.1,350]],env:[[0,0
 {cat:'Путешествие',id:'ship',n:'Скрип корабля',i:'⛵',play(o){
 const t=now(),m=G(1);m.connect(o);wet(m,.4);
 voice(m,t,{T:2,f:[[0,95],[.6,140],[1.2,100],[2,160]],env:[[0,0],[.2,.4],[1.6,.4],[2,0]],forms:[[300,500,8,1],[700,900,9,.6]],vib:[6,6],rough:15,br:.15});
-const s=N('brown'),g=G(0);adsr(g,t,1,.4,1.2);chain(s,F('bandpass',300,1),g,m);s.start(t);s.stop(t+2.4)}}
+const s=N('brown'),g=G(0);adsr(g,t,1,.4,1.2);chain(s,F('bandpass',300,1),g,m);s.start(t);s.stop(t+2.4)}},
+{cat:'Погода',id:'leaves',n:'Шелест листвы',i:'🍃',loop:1,play(o){
+const a=N('white'),bp=F('bandpass',4000,.6),g=G(.08),p=N('pink');
+chain(a,bp,g,o);chain(p,F('bandpass',300,.8),G(.05),o);a.start();p.start();
+return[a,p,drift(g.gain,.03,.2,1200),drift(bp.frequency,2500,5500,500),rep(()=>burst(o,now(),rnd(.03,.1),rnd(.05,.15),'bandpass',rnd(3000,7000),1),40,200)]}},
+{cat:'Погода',id:'hail',n:'Град',i:'🧊',loop:1,play(o){
+const p=N('pink');chain(p,F('highpass',3000),G(.08),o);p.start();
+return[p,rep(()=>burst(o,now(),rnd(.01,.03),rnd(.3,.9),'bandpass',rnd(1500,5000),3),8,20),rep(()=>{const f=rnd(900,2500);tone(o,'sine',f,now(),.001,.08,.08,f*.8,rnd(-.8,.8))},120,400)]}},
+{cat:'Погода',id:'sandstorm',n:'Песчаная буря',i:'🏜️',loop:1,play(o){
+const a=N('white'),b=N('pink'),b1=F('bandpass',1500,.5),g1=G(.5),g2=G(.4);
+chain(a,b1,g1,o);chain(b,F('lowpass',600),g2,o);a.start();b.start();
+return[a,b,drift(b1.frequency,800,2500,1200),drift(g1.gain,.25,.7,1500),drift(g2.gain,.2,.55,1800),rep(()=>burst(o,now(),rnd(.01,.04),rnd(.05,.15),'highpass',4000),10,30)]}},
+{cat:'Природа',id:'lava',n:'Лава',i:'🌋',loop:1,play(o){
+const a=N('brown'),h=N('pink'),hg=G(.03);chain(a,F('lowpass',120),G(.35),o);chain(h,F('highpass',2500),hg,o);a.start();h.start();
+return[a,h,drift(hg.gain,.01,.06,800),rep(()=>{const f=rnd(80,200),g=tone(o,'sine',f,now(),.003,.12,.5,f*1.6,rnd(-.6,.6));wet(g,.3);burst(o,now(),.06,.3,'lowpass',400,1,'pink')},300,1200)]}},
+{cat:'Природа',id:'forest',n:'Лес',i:'🌲',loop:1,play(o){
+const a=N('white'),bp=F('bandpass',4000,.6),g=G(.04),p=N('pink');
+chain(a,bp,g,o);chain(p,F('bandpass',500,.8),G(.04),o);a.start();p.start();
+const bird=()=>{const pn=rnd(-.8,.8),base=rnd(2600,4200),n=rnd(3,8)|0;let x=now();for(let i=0;i<n;i++){const f=base*rnd(.8,1.3);wet(tone(o,'sine',f,x,.004,.06,.18,f*rnd(.6,1.7),pn),.4);x+=rnd(.05,.12)}};
+return[a,p,drift(g.gain,.02,.1,1500),drift(bp.frequency,2500,5500,600),rep(bird,1500,6000)]}},
+{cat:'Природа',id:'gulls',n:'Чайки',i:'🕊️',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+[0,.9,1.7].forEach((d,i)=>voice(m,t+.05+d,{T:.7,f:[[0,1400],[.15,1900-i*100],[.5,1500],[.7,900]],env:[[0,0],[.05,.5],[.5,.4],[.7,0]],forms:[[1200,1000,8,1],[2800,2500,10,.5]],vib:[30,60],rough:20,br:.1}))}},
+{cat:'Природа',id:'rooster',n:'Петух',i:'🐓',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.4);
+[[0,.25,500,900],[.3,.2,800,700],[.55,.3,900,1100],[.95,1,1000,600]].forEach(([d,T,a,b])=>voice(m,t+.05+d,{T,f:[[0,a],[T,b]],env:[[0,0],[.03,.5],[T*.8,.45],[T,0]],forms:[[900,1200,8,1],[2200,2800,10,.6]],vib:T>.5?[28,30]:[5,0],rough:30,br:.15}))}},
+{cat:'Природа',id:'icecrack',n:'Треск льда',i:'🧊',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+for(let i=0;i<7;i++){const x=t+i*rnd(.05,.2);tone(m,'sine',rnd(1500,3500),x,.001,.06,.35,rnd(300,800),rnd(-.7,.7));burst(m,x,.03,.6,'highpass',3000)}
+tone(m,'triangle',rnd(90,140),t,.1,.8,.25,60)}},
+{cat:'Природа',id:'avalanche',n:'Лавина',i:'🏔️',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+burst(m,t,.3,.8,'bandpass',600,1);
+const s=N('brown'),f=F('lowpass',250),g=G(0);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(1.3,t+2.5);g.gain.linearRampToValueAtTime(.0001,t+5);chain(s,f,g,m);s.start(t);s.stop(t+5.1);
+const p=N('pink'),pg=G(0);pg.gain.setValueAtTime(.0001,t);pg.gain.linearRampToValueAtTime(.4,t+2);pg.gain.linearRampToValueAtTime(.0001,t+4.5);chain(p,F('bandpass',400,.7),pg,m);p.start(t);p.stop(t+4.6);
+for(let i=0;i<30;i++)burst(m,t+rnd(.2,4),rnd(.05,.2),rnd(.1,.4),'bandpass',rnd(200,900),2)}},
+{cat:'Подземелье',id:'torch',n:'Факел',i:'🕯️',loop:1,play(o){
+const a=N('pink'),bp=F('bandpass',400,.6),g=G(.1);chain(a,bp,g,o);a.start();
+return[a,drift(g.gain,.05,.25,150),drift(bp.frequency,250,700,300),rep(()=>burst(o,now(),rnd(.01,.04),rnd(.1,.3),'bandpass',rnd(300,900),2),300,900)]}},
+{cat:'Подземелье',id:'spikes',n:'Шипы',i:'📌',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.25);
+burst(m,t,.02,1.2,'bandpass',3000,2);
+const s=N('pink',false),bp=F('bandpass',5000,1),g=G(0);bp.frequency.setValueAtTime(5000,t);bp.frequency.linearRampToValueAtTime(3000,t+.12);adsr(g,t,.02,.4,.12);chain(s,bp,g,m);s.start(t);s.stop(t+.2);
+clink(m,t+.1,2500,.15,.4);clink(m,t+.14,3100,.1,.3);burst(m,t+.1,.05,.8,'lowpass',500,1,'brown');tone(m,'sine',140,t+.1,.002,.08,.5,60)}},
+{cat:'Подземелье',id:'slab',n:'Падение плиты',i:'🧱',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+const s=N('pink'),bp=F('bandpass',800,.8),g=G(0);bp.frequency.setValueAtTime(1200,t);bp.frequency.linearRampToValueAtTime(300,t+.4);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5,t+.38);g.gain.linearRampToValueAtTime(.0001,t+.42);chain(s,bp,g,m);s.start(t);s.stop(t+.45);
+const e=t+.4;burst(m,e,.5,1,'lowpass',250,1,'brown');tone(m,'sine',60,e,.003,.7,1.3,28);burst(m,e,.1,.7,'bandpass',1200,1);
+for(let i=0;i<20;i++)burst(m,e+rnd(.05,1),rnd(.02,.08),rnd(.1,.4),'bandpass',rnd(400,2500),3);
+const d=N('pink'),dg=G(0);adsr(dg,e,.05,.15,1.2);chain(d,F('highpass',2000),dg,m);d.start(e);d.stop(e+1.4)}},
+{cat:'Подземелье',id:'gears',n:'Механизм',i:'⚙️',loop:1,play(o){
+const b=N('brown');chain(b,F('lowpass',150),G(.15),o);b.start();let i=0;
+return[b,rep(()=>{const t=now(),k=i++%8===0;burst(o,t,.015,k?1.2:.6,'bandpass',k?1200:2000,6);tone(o,'sine',k?110:150,t,.002,.03,k?.5:.2)},120,120)]}},
+{cat:'Подземелье',id:'gold',n:'Груда золота',i:'🏆',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.3);
+for(let i=0;i<40;i++)clink(m,t+.02+Math.pow(Math.random(),1.6)*1.8,rnd(2200,3400),rnd(.04,.14),.3);
+const s=N('pink',false),g=G(0);adsr(g,t,.1,.12,1.8);chain(s,F('bandpass',3500,2),g,m);s.start(t);s.stop(t+2)}},
+{cat:'Подземелье',id:'glass',n:'Разбитая склянка',i:'🍶',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.3);
+burst(m,t,.08,1,'highpass',3000);burst(m,t,.05,.5,'lowpass',800,1,'brown');
+for(let i=0;i<26;i++){const x=t+Math.pow(Math.random(),1.5)*.7;tone(m,'sine',rnd(2500,8000),x,.001,rnd(.05,.15),rnd(.04,.12),0,rnd(-.8,.8))}
+const s=N('white',false),g=G(0);adsr(g,t+.05,.03,.2,.35);chain(s,F('bandpass',1500,1),g,m);s.start(t);s.stop(t+.5)}},
+{cat:'Подземелье',id:'toll',n:'Погребальный звон',i:'⚰️',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.8);
+[0,2,4].forEach((d,k)=>{const x=t+.05+d,f=130-k*3;
+[[.5,.6,8],[1,1,7],[1.2,.55,5],[1.5,.4,4],[2,.5,3.5],[2.5,.3,3]].forEach(([r,a,dd])=>[1,1.003].forEach(dt=>tone(m,'sine',f*r*dt,x,.003,dd,.2*a)));burst(m,x,.05,.3,'bandpass',1500,1)})}},
+{cat:'Подземелье',id:'runes',n:'Руны',i:'🔣',loop:1,play(o){
+const os=[];
+[[110,'triangle',.1],[220,'sine',.05],[330.5,'sine',.03]].forEach(([f,ty,a])=>{const c=ctx.createOscillator();c.type=ty;c.frequency.value=f;chain(c,G(a),o);c.start();os.push(c)});
+const n=N('pink'),nb=F('bandpass',2000,4),ng=G(.02);chain(n,nb,ng,o);n.start();
+return[...os,n,drift(nb.frequency,1000,3500,800),drift(ng.gain,.005,.04,600),rep(()=>{const f=rnd(1500,4000);wet(tone(o,'sine',f,now(),.01,.4,.05,0,rnd(-.9,.9)),.8)},200,900)]}},
+{cat:'Подземелье',id:'puddle',n:'Шаги по воде',i:'💧',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.3);
+for(let i=0;i<5;i++){const x=t+.05+i*.55+rnd(-.03,.03),pn=i%2?.3:-.3;
+burst(m,x,.15,.5,'bandpass',rnd(600,1200),1.5,'pink',pn);burst(m,x,.05,.6,'lowpass',300,1,'brown',pn);
+for(let k=0;k<3;k++){const f=rnd(300,700);tone(m,'sine',f,x+rnd(0,.15),.002,.05,.15,f*2,pn)}}}},
+{cat:'Подземелье',id:'gate',n:'Тяжёлые ворота',i:'🏯',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+voice(m,t,{T:2.4,f:[[0,60],[.8,85],[1.6,65],[2.4,90]],env:[[0,0],[.3,.5],[2,.5],[2.4,0]],forms:[[200,300,8,1],[600,800,9,.7],[1200,1500,10,.4]],vib:[4,5],rough:12,br:.2,gain:1.4});
+for(let i=0;i<10;i++)clink(m,t+rnd(0,2.2),rnd(1200,2200),.06,.15);
+const e=t+2.45;burst(m,e,.2,.8,'lowpass',300,1,'brown');tone(m,'sine',70,e,.003,.4,1,35)}},
+{cat:'Подземелье',id:'key',n:'Ключ в замке',i:'🔑',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.2);
+const s=N('white',false),g=G(0);adsr(g,t,.03,.15,.15);chain(s,F('bandpass',2500,3),g,m);s.start(t);s.stop(t+.25);
+for(let i=0;i<3;i++){const x=t+.3+i*.1;burst(m,x,.012,1.2,'bandpass',3500,3);tone(m,'sine',4000,x,.001,.01,.1)}
+const e=t+.7;burst(m,e,.06,1.3,'bandpass',900,2);tone(m,'sine',250,e,.002,.1,.6,150);clink(m,e,2000,.1,.3)}},
+{cat:'Бой',id:'ram',n:'Таран',i:'🐏',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.4);
+[0,1.1].forEach((d,k)=>{const x=t+.05+d;tone(m,'sine',70,x,.003,.5,1.3,30);burst(m,x,.3,1,'lowpass',250,1,'brown');
+for(let i=0;i<6+k*4;i++)burst(m,x+rnd(0,.25),rnd(.03,.15),rnd(.3,.8),'bandpass',rnd(800,2500),4);
+if(k)for(let i=0;i<10;i++)burst(m,x+rnd(.1,.8),rnd(.02,.06),rnd(.2,.5),'bandpass',rnd(500,3000),3)})}},
+{cat:'Бой',id:'catapult',n:'Катапульта',i:'🏹',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.4);
+voice(m,t,{T:.9,f:[[0,100],[.9,180]],env:[[0,0],[.1,.4],[.8,.4],[.9,0]],forms:[[500,700,8,1],[1000,1300,9,.5]],rough:15,br:.1});
+const x=t+1;tone(m,'sawtooth',200,x,.002,.15,.5,60);burst(m,x,.06,1,'lowpass',500,1,'brown');
+const s=N('pink'),bp=F('bandpass',1500,1),g=G(0);bp.frequency.setValueAtTime(1500,x);bp.frequency.linearRampToValueAtTime(500,x+1.4);g.gain.setValueAtTime(.0001,x);g.gain.linearRampToValueAtTime(.3,x+.3);g.gain.linearRampToValueAtTime(.0001,x+1.5);chain(s,bp,g,m);s.start(x);s.stop(x+1.6);
+const e=x+1.5;burst(m,e,.5,1,'lowpass',250,1,'brown');tone(m,'sine',70,e,.003,.6,1.2,28);
+for(let i=0;i<15;i++)burst(m,e+rnd(.05,.8),rnd(.03,.1),rnd(.2,.5),'bandpass',rnd(400,2500),3)}},
+{cat:'Бой',id:'volley',n:'Залп стрел',i:'🎯',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.3);
+for(let i=0;i<24;i++){const x=t+rnd(0,.5),s=N('pink',false),bp=F('bandpass',3500,1),g=G(0);
+bp.frequency.setValueAtTime(3500,x);bp.frequency.linearRampToValueAtTime(1500,x+.6);g.gain.setValueAtTime(.0001,x);g.gain.linearRampToValueAtTime(.12,x+.25);g.gain.linearRampToValueAtTime(.0001,x+.65);chain(s,bp,g,P(rnd(-.8,.8)),m);s.start(x);s.stop(x+.7)}
+for(let i=0;i<24;i++){const h=t+1.1+rnd(0,.5);burst(m,h,.05,.6,'lowpass',500,1,'brown');tone(m,'sine',rnd(120,180),h,.002,.06,.35,60,rnd(-.8,.8))}}},
+{cat:'Бой',id:'warcry',n:'Боевой клич',i:'🚩',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+for(let i=0;i<10;i++){const f=rnd(110,230);vox(m,t+rnd(0,.3),rnd(1.2,1.8),f,f*1.3,.35,{forms:[[800,700,6,1],[1200,1100,8,.6],[2600,2400,10,.2]],rough:25,br:.3})}
+const s=N('pink'),g=G(0);adsr(g,t,.2,.2,1.8);chain(s,F('bandpass',1000,.8),g,m);s.start(t);s.stop(t+2.1)}},
+{cat:'Бой',id:'battle',n:'Звон битвы',i:'🗡️',loop:1,play(o){
+const b=N('pink');chain(b,F('bandpass',1000,.8),G(.04),o);b.start();
+return[b,rep(()=>{const r=Math.random(),t=now();
+if(r<.5)clang(o,t,rnd(650,1000),.1,.6);
+else if(r<.75){burst(o,t,.1,.7,'lowpass',300,1,'brown');tone(o,'sine',rnd(80,110),t,.003,.1,.4,45)}
+else vox(o,t,.22,rnd(120,180),rnd(90,130),.4,{forms:[[700,600,6,1],[1100,1000,8,.5]],rough:30})},250,800)]}},
+{cat:'Бой',id:'parry',n:'Парирование',i:'🤺',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.25);
+const s=N('white',false),bp=F('bandpass',3000,3),g=G(0);bp.frequency.setValueAtTime(2500,t);bp.frequency.linearRampToValueAtTime(6000,t+.1);adsr(g,t,.05,.3,.08);chain(s,bp,g,m);s.start(t);s.stop(t+.15);
+clang(m,t+.1,rnd(800,1100),.2,.9);clang(m,t+.2,rnd(800,1100),.1,.5)}},
+{cat:'Бой',id:'stab',n:'Колющий удар',i:'🔪',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.1);
+burst(m,t,.08,1,'bandpass',400,1,'pink');tone(m,'sine',140,t,.002,.1,.7,70);burst(m,t,.03,.4,'highpass',3000);burst(m,t+.05,.12,.3,'lowpass',600,1,'brown')}},
+{cat:'Бой',id:'crit',n:'Критический удар',i:'💢',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+burst(m,t,.12,1,'lowpass',300,1,'brown');tone(m,'sine',60,t,.003,1,1.3,24);burst(m,t,.04,.8,'bandpass',1200,1);clang(m,t,520,.25,1.6);
+const s=N('white'),g=G(0);adsr(g,t,.05,.15,.8);chain(s,F('highpass',3000),g,m);s.start(t);s.stop(t+1);
+for(let i=0;i<10;i++)tone(m,'sine',rnd(2500,5000),t+rnd(.05,.6),.002,rnd(.1,.3),.04,0,rnd(-.9,.9))}}
+,
+{cat:'Магия',id:'wild',n:'Дикая магия',i:'🎆',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.6);
+for(let i=0;i<30;i++){const f=rnd(200,4000);tone(m,['sine','triangle','square'][i%3],f,t+rnd(0,1.8),.005,rnd(.05,.3),.06,f*rnd(.4,2.2),rnd(-.9,.9))}
+const s=N('white'),bp=F('bandpass',1000,3),g=G(0);for(let k=0;k<8;k++)bp.frequency.setValueAtTime(rnd(300,6000),t+k*.25);adsr(g,t,.2,.25,1.8);chain(s,bp,g,m);s.start(t);s.stop(t+2.3);
+burst(m,t+2,.1,.6,'highpass',2000)}},
+{cat:'Магия',id:'mshield',n:'Магический щит',i:'🔰',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.6);
+tone(m,'sine',220,t,.1,1.3,.3,440);tone(m,'triangle',330,t,.1,1.3,.15,660);
+for(let i=0;i<10;i++)tone(m,'sine',rnd(2000,5000),t+rnd(0,1),.003,rnd(.15,.4),.04,0,rnd(-.9,.9));
+const s=N('white'),g=G(0);adsr(g,t,.3,.1,1);chain(s,F('highpass',5000),g,m);s.start(t);s.stop(t+1.4);
+clink(m,t+.2,1800,.2,1.2)}},
+{cat:'Магия',id:'revive',n:'Воскрешение',i:'🪽',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.9);
+tone(m,'sine',80,t,.004,.2,.9,45);tone(m,'sine',80,t+.28,.004,.2,.7,45);
+const forms=[[800,800,6,1],[1150,1150,8,.6],[2900,2900,10,.2]];
+[196,247,294,392].forEach((f,i)=>voice(m,t+.7+i*.1,{T:2.6,f:[[0,f],[2.6,f]],env:[[0,0],[.7,.3],[1.8,.3],[2.6,0]],forms,vib:[5,f*.01],br:.03,gain:.8}));
+[784,988,1175].forEach((f,i)=>clink(m,t+1.1+i*.15,f,.15,2))}},
+{cat:'Магия',id:'invis',n:'Невидимость',i:'🫥',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+const s=N('white'),bp=F('bandpass',8000,3),g=G(0);bp.frequency.setValueAtTime(8000,t);bp.frequency.exponentialRampToValueAtTime(1000,t+1);adsr(g,t,.05,.4,1);chain(s,bp,g,m);s.start(t);s.stop(t+1.2);
+tone(m,'sine',3000,t,.01,.8,.15,400);
+for(let i=0;i<14;i++)tone(m,'sine',rnd(3000,7000),t+rnd(0,.8),.002,rnd(.1,.25),.03,0,rnd(-.9,.9))}},
+{cat:'Магия',id:'flight',n:'Полёт',i:'🪶',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.4);
+const s=N('pink'),bp=F('bandpass',400,.8),g=G(0);bp.frequency.setValueAtTime(400,t);bp.frequency.exponentialRampToValueAtTime(2000,t+1);bp.frequency.linearRampToValueAtTime(1000,t+2.5);
+g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.7,t+1);g.gain.linearRampToValueAtTime(.0001,t+2.6);chain(s,bp,g,m);s.start(t);s.stop(t+2.7);
+[.2,.7,1.2].forEach(d=>{burst(m,t+d,.3,.5,'lowpass',500,1,'brown');tone(m,'sine',50,t+d,.01,.2,.4,35)});
+tone(m,'sine',200,t,.3,2,.12,600)}},
+{cat:'Магия',id:'tonewave',n:'Громовая волна',i:'🌩️',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.6);
+burst(m,t,.2,1,'highpass',1000);tone(m,'sine',100,t,.003,.9,1.3,20);
+const s=N('brown'),f=F('lowpass',1500),g=G(0);f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(60,t+1.5);adsr(g,t,.005,1.2,1.6);chain(s,f,g,m);s.start(t);s.stop(t+1.8);
+[.15,.32,.5].forEach((d,i)=>{burst(m,t+d,.3,.6/(i+1),'lowpass',300,1,'brown');tone(m,'sine',80,t+d,.003,.3,.5/(i+1),30)})}},
+{cat:'Магия',id:'firewall',n:'Стена огня',i:'🔥',loop:1,play(o){
+const a=N('brown'),b=N('pink'),lp=F('lowpass',500),ag=G(.9),bg=G(.12),bb=F('bandpass',1200,.6);
+chain(a,lp,ag,o);chain(b,bb,bg,o);a.start();b.start();
+return[a,b,drift(ag.gain,.6,1.1,400),drift(lp.frequency,300,800,600),drift(bg.gain,.06,.2,500),drift(bb.frequency,800,2000,700),
+rep(()=>{const n=Math.random()<.3?rnd(3,6)|0:1;for(let i=0;i<n;i++)burst(o,now()+i*rnd(.004,.03),rnd(.005,.025),rnd(.3,.9),'bandpass',rnd(2000,7000),1.5)},25,150)]}},
+{cat:'Магия',id:'fog',n:'Туман',i:'🌫️',loop:1,play(o){
+const a=N('pink'),g=G(.1),os=[];chain(a,F('lowpass',500),g,o);a.start();
+[82.5,123.8].forEach(f=>{const c=ctx.createOscillator();c.type='sine';c.frequency.value=f;chain(c,G(.06),o);c.start();os.push(c)});
+return[a,...os,drift(g.gain,.05,.15,2500),drift(os[0].frequency,80.9,84.2,2000),drift(os[1].frequency,121.3,126.3,2000),
+rep(()=>burst(o,now(),rnd(.15,.3),.05,'bandpass',rnd(1500,3500),2,'white',rnd(-.9,.9)),150,700)]}},
+{cat:'Магия',id:'necro',n:'Некромантия',i:'💀',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.9);
+[110,130.8,164.8].forEach((f,i)=>voice(m,t+i*.15,{T:3,f:[[0,f],[3,f*.97]],env:[[0,0],[1,.3],[2.2,.3],[3,0]],forms:[[400,350,6,1],[800,700,8,.5]],vib:[4,3],rough:8,br:.1,gain:1.1}));
+for(let i=0;i<16;i++)burst(m,t+rnd(.2,2.8),rnd(.03,.08),rnd(.4,1),'bandpass',rnd(1500,3500),12);
+const s=N('white'),g=G(0);adsr(g,t,1,.06,2);chain(s,F('bandpass',2500,1.5),g,m);s.start(t);s.stop(t+3.1);
+tone(m,'sine',70,t+2.8,.01,.8,.7,35)}},
+{cat:'Магия',id:'potion',n:'Зелье',i:'⚗️',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.2);
+burst(m,t,.04,1,'bandpass',900,2);tone(m,'sine',600,t,.002,.08,.5,200);
+[.35,.6,.85].forEach(d=>{const f=rnd(230,300);tone(m,'sine',f,t+d,.01,.12,.35,f*.55)});
+const s=N('white'),g=G(0);adsr(g,t+.1,.1,.1,.9);chain(s,F('highpass',4000),g,m);s.start(t);s.stop(t+1.2)}},
+{cat:'Магия',id:'timestop',n:'Остановка времени',i:'⏳',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.6);
+let x=t+.05,gp=.15;for(let i=0;i<6;i++){burst(m,x,.015,1,'bandpass',3000,5);tone(m,'sine',i%2?1800:2200,x,.001,.02,.2);x+=gp;gp*=1.5}
+tone(m,'sine',55,x,.2,1.6,.5);const s=N('pink'),g=G(0);adsr(g,x,.6,.2,1.2);chain(s,F('lowpass',800),g,m);s.start(x);s.stop(x+2);
+tone(m,'sine',1500,x+1.4,.002,.3,.2,300);burst(m,x+1.4,.03,.8,'bandpass',3000,3)}},
+{cat:'Магия',id:'cauldron',n:'Котёл',i:'🫕',loop:1,play(o){
+const a=N('brown'),h=N('white'),hg=G(.03);chain(a,F('lowpass',300),G(.1),o);chain(h,F('highpass',3000),hg,o);a.start();h.start();
+return[a,h,drift(hg.gain,.01,.06,700),rep(()=>{const f=rnd(200,700);tone(o,'sine',f,now(),.003,.06,.25,f*rnd(1.5,2.5),rnd(-.7,.7))},60,400),rep(()=>{const f=rnd(100,200);wet(tone(o,'sine',f,now(),.005,.15,.4,f*1.8),.3)},900,2800)]}},
+{cat:'Магия',id:'rift',n:'Разлом',i:'🌌',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.6);
+const s=N('white'),bp=F('bandpass',6000,1),g=G(0);bp.frequency.setValueAtTime(6000,t);bp.frequency.exponentialRampToValueAtTime(400,t+1.8);
+g.gain.setValueAtTime(0,t);for(let x=0;x<1.8;x+=.015)g.gain.setValueAtTime(rnd(.05,.6),t+x);g.gain.setValueAtTime(0,t+1.85);chain(s,bp,g,m);s.start(t);s.stop(t+1.9);
+tone(m,'sine',200,t,.01,1.8,.5,30);
+for(let i=0;i<8;i++)burst(m,t+rnd(0,1.8),rnd(.01,.05),rnd(.4,.9),'bandpass',rnd(1000,6000),2);
+const e=t+1.9;tone(m,'sine',60,e,.005,.8,1,25);burst(m,e,.3,.7,'lowpass',400,1,'brown')}},
+{cat:'Магия',id:'scroll',n:'Свиток',i:'📜',play(o){
+const t=now(),m=G(1);m.connect(o);
+const s=N('white',false),g=G(0);g.gain.setValueAtTime(0,t);
+for(let x=0;x<.8;x+=rnd(.01,.03))g.gain.setValueAtTime(rnd(.03,.35)*Math.sin(Math.PI*Math.min(x,.8)/.8),t+x);g.gain.setValueAtTime(0,t+.85);
+chain(s,F('bandpass',3000,.8),g,m);s.start(t);s.stop(t+.9);
+burst(m,t+.85,.05,.5,'bandpass',1500,2);burst(m,t+.85,.1,.3,'lowpass',400,1,'brown')}},
+{cat:'Магия',id:'book',n:'Книга',i:'📖',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.15);
+[0,.45,.9].forEach(d=>{const x=t+.05+d,s=N('white',false),g=G(0);adsr(g,x,.03,.25,.12);chain(s,F('bandpass',2500,1),g,m);s.start(x);s.stop(x+.2);burst(m,x+.12,.04,.4,'lowpass',500,1,'brown')});
+const e=t+1.6;burst(m,e,.12,1,'lowpass',400,1,'brown');tone(m,'sine',100,e,.003,.1,.5,50);burst(m,e,.15,.4,'bandpass',900,1,'pink')}},
+{cat:'Таверна',id:'fireplace',n:'Камин',i:'🏠',loop:1,play(o){
+const a=N('brown'),h=N('pink'),lp=F('lowpass',300),ag=G(.45);chain(a,lp,ag,o);chain(h,F('highpass',3500),G(.015),o);a.start();h.start();
+return[a,h,drift(ag.gain,.3,.55,600),drift(lp.frequency,200,400,800),rep(()=>{const t=now();if(Math.random()<.35){burst(o,t,rnd(.05,.1),rnd(.4,.8),'bandpass',rnd(700,1600),2);tone(o,'sine',rnd(150,300),t,.002,.06,.25,rnd(70,120))}else burst(o,t,rnd(.005,.02),rnd(.2,.6),'bandpass',rnd(2000,6000),1.5)},120,600)]}},
+{cat:'Таверна',id:'clock',n:'Часы',i:'🕰️',loop:1,play(o){
+let i=0;return[rep(()=>{const t=now(),k=i++%2;burst(o,t,.012,1,'bandpass',k?3000:3800,4);tone(o,'sine',k?1800:2300,t,.001,.015,.2)},500,500)]}},
+{cat:'Таверна',id:'knock',n:'Стук в дверь',i:'✊',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.2);
+[0,.22,.42].forEach(d=>{const x=t+.05+d;burst(m,x,.08,1.5,'bandpass',700,3);tone(m,'sine',180,x,.002,.08,.6,100);burst(m,x,.05,.6,'lowpass',400,1,'brown')})}},
+{cat:'Таверна',id:'floor',n:'Скрип половиц',i:'🪵',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.2);
+burst(m,t,.08,.8,'lowpass',300,1,'brown');
+voice(m,t+.05,{T:.5,f:[[0,200],[.25,320],[.5,240]],env:[[0,0],[.05,.5],[.4,.45],[.5,0]],forms:[[500,700,10,1],[1100,1400,10,.5]],rough:22,vib:[25,15],br:.05});
+burst(m,t+.7,.08,.7,'lowpass',300,1,'brown');voice(m,t+.75,{T:.35,f:[[0,260],[.35,180]],env:[[0,0],[.05,.4],[.3,.35],[.35,0]],forms:[[500,700,10,1],[1100,1400,10,.5]],rough:22,br:.05})}},
+{cat:'Таверна',id:'forge',n:'Кузница',i:'🔨',loop:1,play(o){
+const a=N('brown'),ag=G(.12);chain(a,F('lowpass',300),ag,o);a.start();let i=0;
+return[a,drift(ag.gain,.06,.2,500),rep(()=>{const t=now(),k=i++%4;if(k===3)return;clang(o,t,k===2?1200:900,.12,.35);burst(o,t,.05,.6,'lowpass',400,1,'brown');if(Math.random()<.5)burst(o,t+.05,.2,.08,'highpass',5000)},350,350)]}},
+{cat:'Музыка',id:'fanfare',n:'Фанфары',i:'🎺',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.5);
+let x=t+.05;[[392,.18],[392,.18],[392,.18],[523,.7],[659,.18],[523,.18],[659,1]].forEach(([f,d])=>{brass(m,x,f,d);brass(m,x,f*1.5,d,.15);x+=d+.04})}},
+{cat:'Музыка',id:'musicbox',n:'Музыкальная шкатулка',i:'🎠',play(o){
+const t=now(),m=G(1),sc=[784,880,988,1175,1319,1568];m.connect(o);wet(m,.6);
+let x=t+.05,gp=.28,i=2;for(let k=0;k<11;k++){i=Math.max(0,Math.min(5,i+Math.round(rnd(-2,2))));const f=sc[i]*(1+rnd(-.008,.008));
+tone(m,'sine',f,x,.002,1.2,.14);tone(m,'sine',f*2.76,x,.002,.3,.03);x+=gp;gp*=1.07}}},
+{cat:'Музыка',id:'organ',n:'Орган',i:'⛪',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.9);
+const e=G(0);e.gain.setValueAtTime(.0001,t);e.gain.linearRampToValueAtTime(.3,t+.4);e.gain.setValueAtTime(.3,t+2.4);e.gain.linearRampToValueAtTime(.0001,t+3.6);e.connect(m);
+[65.4,98,130.8,164.8,196].forEach(f=>[[1,1],[2,.6],[3,.4],[4,.3],[6,.15],[8,.1]].forEach(([h,a])=>{const c=ctx.createOscillator();c.frequency.value=f*h;chain(c,G(.05*a),e);c.start(t);c.stop(t+3.7)}));
+const v=ctx.createOscillator();v.frequency.value=5.5;chain(v,G(.04),e.gain);v.start(t);v.stop(t+3.7);
+const n=N('pink',false);chain(n,F('bandpass',1500,1),G(.02),e);n.start(t);n.stop(t+3.7)}},
+{cat:'Музыка',id:'gong',n:'Гонг',i:'🛎️',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.7);
+[[1,1,7],[1.47,.7,6],[2.09,.6,5],[2.56,.5,4.5],[3.12,.4,4],[3.89,.3,3]].forEach(([r,a,d])=>[1,1.006].forEach(dt=>tone(m,'sine',110*r*dt,t,.05,d,.2*a,110*r*dt*.98)));
+burst(m,t,.3,.5,'lowpass',500,1,'brown');burst(m,t,.5,.2,'bandpass',2500,1)}},
+{cat:'Музыка',id:'drumroll',n:'Барабанная дробь',i:'🥁',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.4);
+for(let x=0;x<1.8;x+=.03)burst(m,t+x,.04,.15+.5*x/1.8,'bandpass',2500,.8);
+const e=t+1.85;burst(m,e,.2,1,'bandpass',2000,.8);tone(m,'sine',120,e,.003,.3,.9,60);
+const s=N('white'),g=G(0);adsr(g,e,.01,.3,1.3);chain(s,F('highpass',6000),g,m);s.start(e);s.stop(e+1.4)}},
+{cat:'Чудовища',id:'wolfpack',n:'Волчья стая',i:'🐺',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.8);
+[[0,.85],[.5,1],[1.1,1.2]].forEach(([d,k])=>voice(m,t+.05+d,{T:3.2,f:[[0,280*k],[.9,500*k],[1.8,540*k],[3.2,300*k]],env:[[0,0],[.5,.3],[2,.35],[3.2,0]],forms:[[600,420,7,1],[1100,800,9,.55],[2600,2600,10,.18]],vib:[5.2,10],br:.05,det:1.006}))}},
+{cat:'Чудовища',id:'boar',n:'Кабан',i:'🐗',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.3);
+[0,.35,.7].forEach(d=>{voice(m,t+.05+d,{T:.25,f:[[0,110],[.25,80]],env:[[0,0],[.02,.5],[.15,.4],[.25,0]],forms:[[500,400,5,1],[1100,900,7,.5]],rough:40,br:.2,gain:1.3});burst(m,t+.05+d,.1,.3,'bandpass',900,1,'pink')})}},
+{cat:'Чудовища',id:'kobold',n:'Кобольд',i:'🦎',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.3);
+for(let i=0;i<6;i++){const x=t+.05+i*rnd(.14,.2),f=rnd(650,780);vox(m,x,.12,f,f*.72,.5,{forms:[[900,800,6,1],[2200,2000,8,.6]]})}}},
+{cat:'Чудовища',id:'orc',n:'Орк',i:'👹',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.4);
+voice(m,t,{T:1.4,f:[[0,90],[.3,120],[1.4,70]],env:[[0,0],[.1,.6],[1.1,.55],[1.4,0]],forms:[[600,500,5,1],[1000,900,6,.6],[1800,1500,8,.3]],rough:35,br:.3,gain:1.3});
+voice(m,t+1.55,{T:.3,f:[[0,110],[.3,80]],env:[[0,0],[.02,.6],[.2,.5],[.3,0]],forms:[[500,400,5,1],[1000,800,6,.6]],rough:40,br:.3,gain:1.3})}},
+{cat:'Чудовища',id:'rats',n:'Крысы',i:'🐀',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.3);
+for(let i=0;i<8;i++){const x=t+rnd(0,1.5),f=rnd(3000,5000),pn=rnd(-.9,.9);tone(m,'sine',f,x,.002,.05,.25,f*1.3,pn);tone(m,'sine',f*1.1,x+.07,.002,.05,.2,f*1.4,pn)}
+for(let i=0;i<40;i++)burst(m,t+rnd(0,1.6),rnd(.005,.015),rnd(.2,.5),'bandpass',rnd(2500,5000),3)}},
+{cat:'Чудовища',id:'claws',n:'Когти по камню',i:'🐾',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.3);
+[0,.7].forEach(d=>{const x=t+.05+d,T=.5,s=N('white',false),bp=F('bandpass',2800,2),g=G(0);bp.frequency.setValueAtTime(2800,x);bp.frequency.linearRampToValueAtTime(1800,x+T);
+g.gain.setValueAtTime(0,x);for(let y=0;y<T;y+=rnd(.004,.012))g.gain.setValueAtTime(rnd(.1,.7)*Math.sin(Math.PI*Math.min(y,T)/T),x+y);g.gain.setValueAtTime(0,x+T+.01);chain(s,bp,g,m);s.start(x);s.stop(x+T+.05)})}},
+{cat:'Чудовища',id:'kraken',n:'Кракен',i:'🐙',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.8);
+voice(m,t,{T:3,f:[[0,45],[1,55],[3,30]],env:[[0,0],[.6,.6],[2.2,.5],[3,0]],forms:[[200,150,6,1],[500,400,7,.7]],rough:12,br:.3,gain:1.5});
+const s=N('brown'),g=G(0);adsr(g,t,1,.5,2);chain(s,F('bandpass',200,1),g,m);s.start(t);s.stop(t+3.2);
+[.4,1.4,2.3].forEach(d=>{burst(m,t+d,.2,.8,'bandpass',800,1,'pink');tone(m,'sine',80,t+d,.003,.2,.6,40)});
+for(let i=0;i<20;i++){const f=rnd(150,500);tone(m,'sine',f,t+rnd(0,3),.003,.06,.2,f*1.8,rnd(-.8,.8))}}},
+{cat:'Чудовища',id:'chomp',n:'Пожирание',i:'🦷',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.2);
+for(let i=0;i<6;i++){const x=t+.05+i*rnd(.15,.25);burst(m,x,.06,.8,'bandpass',600,1,'pink');for(let k=0;k<4;k++)burst(m,x+rnd(0,.05),rnd(.005,.02),rnd(.3,.7),'highpass',3000);tone(m,'sine',200,x,.003,.08,.3,400)}
+tone(m,'sine',120,t+1.5,.01,.2,.4,60)}},
+{cat:'Чудовища',id:'purr',n:'Урчание зверя',i:'🐯',loop:1,play(o){
+const sm=G(1),am=G(.5),os=[];
+[62,63.2].forEach(f=>{const c=ctx.createOscillator();c.type='sawtooth';c.frequency.value=f;chain(c,sm);c.start();os.push(c)});
+const l=ctx.createOscillator();l.frequency.value=28;chain(l,G(.4),am.gain);l.start();
+const b1=F('bandpass',450,4),b2=F('bandpass',900,5),e=G(.5),g1=G(.6),g2=G(.3);
+chain(sm,b1,g1,am);chain(sm,b2,g2,am);chain(am,e,o);
+return[...os,l,drift(os[0].frequency,55,75,3000),drift(os[1].frequency,55,75,3000),drift(e.gain,.3,.7,2500)]}},
+{cat:'Чудовища',id:'abyss',n:'Голоса бездны',i:'🕳️',loop:1,play(o){
+const os=[],lp=F('lowpass',200),g=G(.12);
+[36.7,55].forEach(f=>{const c=ctx.createOscillator();c.type='sawtooth';c.frequency.value=f;chain(c,lp);c.start();os.push(c)});chain(lp,g,o);
+return[...os,drift(g.gain,.06,.2,2500),drift(lp.frequency,120,300,3000),
+rep(()=>burst(o,now(),rnd(.15,.4),.1,'bandpass',rnd(1500,3500),2,'white',rnd(-.9,.9)),150,500),
+rep(()=>vox(o,now(),1.5,rnd(80,100),rnd(60,80),.2,{forms:[[350,300,6,1],[700,600,8,.5]],rough:10}),4000,9000)]}},
+{cat:'Путешествие',id:'wagon',n:'Повозка',i:'🛒',loop:1,play(o){
+const a=N('brown'),ag=G(.2);chain(a,F('lowpass',120),ag,o);a.start();
+return[a,drift(ag.gain,.1,.3,1500),rep(()=>{const t=now();burst(o,t,.06,rnd(.3,.7),'lowpass',300,1,'brown');tone(o,'sine',rnd(90,130),t,.003,.06,.3,60)},300,700),
+rep(()=>{const f=rnd(150,220);voice(o,now(),{T:.4,f:[[0,f],[.4,f*1.3]],env:[[0,0],[.05,.15],[.3,.12],[.4,0]],forms:[[600,800,10,1],[1200,1500,10,.5]],rough:20,br:.05})},2500,5000)]}},
+{cat:'Путешествие',id:'anchor',n:'Якорь',i:'⚓',play(o){
+const t=now(),m=G(1);m.connect(o);wet(m,.4);
+for(let i=0;i<26;i++){const x=t+.05+Math.pow(Math.random(),1.1)*1.3;clink(m,x,rnd(1500,2800),rnd(.05,.12),.12);burst(m,x,rnd(.03,.08),rnd(.5,1.1),'bandpass',rnd(3000,7000),10)}
+const e=t+1.5,s=N('white'),g=G(0);adsr(g,e,.03,.5,.6);chain(s,F('bandpass',900,.8),g,m);s.start(e);s.stop(e+.7);
+tone(m,'sine',70,e,.003,.3,.8,35);burst(m,e,.2,.7,'lowpass',400,1,'brown')}}
 ];
 
 const active=new Map();
