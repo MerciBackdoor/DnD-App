@@ -210,7 +210,7 @@ input:focus { outline: none; border-color: var(--gold); }
 
 /* ===== Счётчик боя ===== */
 #round-counter {
-  position: fixed; top: 8px; right: 12px; z-index: 50;
+  position: absolute; top: 8px; right: 12px; z-index: 50;
   display: flex; align-items: center; gap: 10px;
   padding: 5px 8px 5px 12px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
@@ -228,7 +228,7 @@ input:focus { outline: none; border-color: var(--gold); }
 }
 .rc-reset:hover { border-color: var(--gold); color: var(--gold); }
 @media (max-width: 1000px) {
-  #round-counter { position: static; width: fit-content; margin: 0 auto 8px; }
+  #round-counter { position: static; width: fit-content; margin: 0 0 8px auto; }
 }
 
 /* Состояния, недоступные для ручного снятия/выбора (следствие другого состояния или иммунитет) */
