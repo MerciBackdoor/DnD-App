@@ -4,6 +4,17 @@ let rounds = 0;   // полностью пройденные круги иниц
 const deathBell = new Audio('Bell.mp3');
 deathBell.volume = 0.3; // Значение от 0.0 (тишина) до 1.0 (максимум)
 
+const CLASSES = {
+    artificer: "Изобретатель", barbarian: "Варвар", bard: "Бард", cleric: "Жрец", druid: "Друид",
+    warrior: "Воин", monk: "Монах", paladin: "Паладин", ranger: "Следопыт", rogue: "Плут",
+    sorcerer: "Чародей", warlock: "Колдун", wizard: "Волшебник", dice: "Другой"
+};
+
+function toggleIcon(c) {
+    if (!CLASSES[c.cls]) return c.isCollapsed ? '▶' : '▼';
+    return `<img class="class-icon" src="../symbols/${c.cls}.png" alt="${CLASSES[c.cls]}">`;
+}
+
 const CONDITION_DB = {
 "БЕССОЗНАТЕЛЬНЫЙ": `Неподвижность - Вы получаете состояния «Недееспособный» и «Сбитый с ног» и роняете всё, что держите. Когда это состояние оканчивается, вы остаётесь сбитым с ног.
 Скорость 0 - Ваша Скорость равна 0 и не может увеличиться.
@@ -163,6 +174,8 @@ function normalizeConcentration() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('cls').innerHTML = '<option value="">Без класса</option>' +
+        Object.entries(CLASSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     loadCombatants();
     document.getElementById('addForm').addEventListener('submit', handleAdd);
     
@@ -226,11 +239,12 @@ function formatRichText(text) {
 
 // Один и тот же набор полей для бойца — из формы и из Бестиария
 let lastCombatantId = 0;
-function buildCombatant({ name, ac, hp, maxHp, initiative }) {
+function buildCombatant({ name, ac, hp, maxHp, initiative, cls = '' }) {
     lastCombatantId = Math.max(Date.now(), lastCombatantId + 1);
     return {
         id: lastCombatantId,
         name: name,
+        cls: cls,
         ac: Math.max(0, ac),
         hp: hp,
         tempHp: 0,
@@ -264,7 +278,8 @@ function handleAdd(e) {
         ac: acVal,
         hp: hpInput === "" ? maxHpVal : parseInt(hpInput),
         maxHp: maxHpVal,
-        initiative: initVal
+        initiative: initVal,
+        cls: document.getElementById('cls').value
     });
     combatants.push(newChar);
     sortAndRender();
@@ -299,7 +314,7 @@ function render() {
         const tempPct = Math.min((c.tempHp / c.maxHp) * 100, 100);
         div.innerHTML = `
             <div class="combatant-main-row">
-                <button class="icon-btn" onclick="toggleCollapse(${index})">${c.isCollapsed ? '▶' : '▼'}</button>
+                <button class="icon-btn toggle-btn" onclick="toggleCollapse(${index})" title="${CLASSES[c.cls] || 'Свернуть / развернуть'}">${toggleIcon(c)}</button>
                 <div class="combatant-name hide-on-collapse" onclick="editName(${index})" style="cursor: pointer;"><b>${c.name} ${c.isDead ? '💀' : ''}</b></div>
                 <div class="reaction-box hide-on-collapse ${c.reaction !== false ? 'reaction-active' : 'reaction-spent'}" onclick="toggleReaction(${index})" title="Реакция (Нажмите, чтобы потратить)">⚡</div>
                 <div class="inspiration-box hide-on-collapse" onclick="toggleInspiration(${index})" title="Геройское Вдохновение">
@@ -670,6 +685,16 @@ function renderRounds() {
     if (sec) sec.textContent = (rounds * 6) + ' сек.';
     if (rnd) rnd.textContent = rounds;
 }
+
+window.clearTracker = () => {
+    if (!combatants.length && !rounds) return;
+    if (!confirm("Полностью очистить трекер?")) return;
+    combatants = [];
+    currentTurnIndex = 0;
+    rounds = 0;
+    saveCombatants();
+    render();
+};
 
 window.resetRounds = () => {
     if (rounds === 0) return;

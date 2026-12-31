@@ -48,11 +48,11 @@ h1 { text-align: center; font-size: 2.2em; margin: 0 0 10px 0; }
 .combatant-main-row {
   display: grid;
   /* Добавлена еще одна колонка 30px перед Вдохновением */
-  grid-template-columns: 40px 1.2fr 30px 30px 80px 100px 60px 50px 50px 80px 1.8fr 120px;
+  grid-template-columns: 40px minmax(0, 1.2fr) 30px 30px 80px 100px 60px 50px 50px 80px minmax(0, 1.8fr) 120px;
   align-items: center; gap: 12px;
 }
 
-.combatant.collapsed { padding: 4px 12px; background: #2c3e50; }
+.combatant.collapsed { padding: 8px 12px; background: #2c3e50; }
 .combatant.collapsed > * { opacity: .4; }
 .combatant.active { border: 2px solid #f1c40f; }
 .combatant.dead { background-color: #470000 !important; }
@@ -234,3 +234,19 @@ input:focus { outline: none; border-color: var(--gold); }
 /* Состояния, недоступные для ручного снятия/выбора (следствие другого состояния или иммунитет) */
 .condition-menu label.locked { opacity: .55; cursor: not-allowed; }
 .condition-menu label.locked input { cursor: not-allowed; }
+
+#addForm { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.3fr); max-width: 920px; margin: 0 auto 10px; }
+#addForm > * { box-sizing: border-box; width: 100%; min-width: 0; height: 34px; }
+#addForm input, #addForm select, #addForm button { padding: 0 8px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#addForm select { font-family: var(--font-body); font-size: 1em; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; color: #fff; cursor: pointer; }
+#addForm select:focus { outline: none; border-color: var(--gold); }
+.combatant-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toggle-btn { width: 40px; height: 24px; padding: 0; }
+.class-icon { display: block; width: 24px; height: 24px; object-fit: contain; filter: invert(78%) sepia(35%) saturate(700%) hue-rotate(4deg) brightness(92%); }
+.toggle-btn:hover .class-icon { filter: invert(1); }
+#clear-btn { position: absolute; top: 8px; left: 12px; z-index: 50; padding: 8px 14px; background: var(--panel); border: 1px solid rgba(192,57,43,.4); border-radius: 5px; box-shadow: 0 3px 10px rgba(0,0,0,.5); color: var(--accent); font-family: var(--font-display); font-size: .65rem; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+#clear-btn:hover { background: #2b0a0a; border-color: var(--accent); color: #fff; }
+@media (max-width: 820px) {
+  #addForm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #addForm #name { grid-column: span 2; }
+}
